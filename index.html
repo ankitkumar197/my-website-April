@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Security</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --neon: #00ff41;
+    --neon-dim: #00aa2a;
+    --red: #ff0033;
+    --bg: #000000;
+    --panel: #050f05;
+    --border: #00ff4133;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--neon);
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--neon);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 10px var(--neon), 0 0 20px var(--neon);
+    transition: transform 0.1s;
+  }
+
+  /* Matrix Canvas */
+  #matrix {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    opacity: 0.18;
+  }
+
+  /* Scanlines overlay */
+  .scanlines {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+  }
+
+  /* Vignette */
+  .vignette {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.85) 100%);
+    pointer-events: none;
+  }
+
+  /* Main container */
+  .container {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  /* Header bar */
+  .top-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: rgba(0,20,0,0.85);
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--neon-dim);
+  }
+
+  .top-bar span { animation: blink 1.5s infinite; }
+  @keyframes blink { 50% { opacity: 0.3; } }
+
+  /* Terminal panel */
+  .terminal {
+    width: 100%;
+    max-width: 700px;
+    background: rgba(0, 8, 0, 0.92);
+    border: 1px solid var(--neon-dim);
+    border-radius: 4px;
+    box-shadow:
+      0 0 30px rgba(0,255,65,0.12),
+      0 0 60px rgba(0,255,65,0.06),
+      inset 0 0 30px rgba(0,0,0,0.8);
+    opacity: 0;
+    animation: fadeInPanel 1s ease forwards 0.5s;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @keyframes fadeInPanel {
+    from { opacity: 0; transform: translateY(20px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .terminal-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(0,255,65,0.06);
+    border-bottom: 1px solid var(--border);
+    border-radius: 4px 4px 0 0;
+  }
+
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.red { background: #ff5f57; }
+  .dot.yellow { background: #ffbd2e; }
+  .dot.green { background: #28c940; }
+
+  .terminal-title {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    color: var(--neon-dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  /* Device Info */
+  .device-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    color: #00cc33;
+  }
+
+  .device-info .label { color: var(--neon-dim); }
+
+  /* Progress area */
+  .progress-area {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    margin-bottom: 5px;
+    color: var(--neon-dim);
+  }
+
+  .progress-bar-bg {
+    width: 100%;
+    height: 6px;
+    background: rgba(0,255,65,0.1);
+    border: 1px solid var(--neon-dim);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #00aa2a, #00ff41, #88ffaa);
+    box-shadow: 0 0 8px var(--neon);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* Log output */
+  .log-output {
+    padding: 12px 16px;
+    flex: 1;
+    overflow-y: auto;
+    min-height: 140px;
+    max-height: 240px;
+    font-size: 12px;
+    line-height: 1.7;
+    scrollbar-width: thin;
+    scrollbar-color: var(--neon-dim) transparent;
+  }
+
+  .log-output::-webkit-scrollbar { width: 4px; }
+  .log-output::-webkit-scrollbar-thumb { background: var(--neon-dim); border-radius: 2px; }
+
+  .log-line {
+    display: flex;
+    gap: 8px;
+    opacity: 0;
+    animation: fadeInLine 0.3s ease forwards;
+  }
+
+  @keyframes fadeInLine {
+    from { opacity: 0; transform: translateX(-4px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .log-prefix { color: var(--neon-dim); flex-shrink: 0; }
+  .log-text { color: var(--neon); }
+  .log-text.warn { color: #ffaa00; }
+  .log-text.err { color: var(--red); }
+  .log-text.success { color: #88ffaa; }
+
+  /* Blinking cursor */
+  .cursor-blink {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--neon);
+    margin-left: 2px;
+    animation: blinkCursor 0.7s infinite;
+    vertical-align: middle;
+  }
+  @keyframes blinkCursor { 50% { opacity: 0; } }
+
+  /* Warning popup */
+  .warning-popup {
+    position: fixed;
+    z-index: 100;
+    background: rgba(20,0,0,0.97);
+    border: 1px solid var(--red);
+    color: var(--red);
+    padding: 10px 18px;
+    font-size: 12px;
+    border-radius: 3px;
+    box-shadow: 0 0 20px rgba(255,0,51,0.4);
+    animation: popIn 0.2s ease, popOut 0.3s ease 2.5s forwards;
+    letter-spacing: 1px;
+  }
+  @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes popOut { to { opacity: 0; transform: scale(0.95); } }
+
+  /* Glitch effect */
+  .glitch {
+    animation: glitchAnim 0.15s ease 2;
+  }
+  @keyframes glitchAnim {
+    0% { transform: translate(0,0); filter: none; }
+    20% { transform: translate(-3px,1px); filter: hue-rotate(90deg); }
+    40% { transform: translate(3px,-1px); filter: hue-rotate(-90deg); }
+    60% { transform: translate(-2px,2px); }
+    80% { transform: translate(2px,-2px); filter: hue-rotate(45deg); }
+    100% { transform: translate(0,0); filter: none; }
+  }
+
+  /* Screen shake */
+  @keyframes shake {
+    0%,100% { transform: translate(0,0); }
+    10% { transform: translate(-4px,2px); }
+    20% { transform: translate(4px,-2px); }
+    30% { transform: translate(-3px,3px); }
+    40% { transform: translate(3px,-3px); }
+    50% { transform: translate(-4px,1px); }
+    60% { transform: translate(4px,-1px); }
+    70% { transform: translate(-2px,2px); }
+    80% { transform: translate(2px,-2px); }
+    90% { transform: translate(-1px,1px); }
+  }
+
+  body.shake { animation: shake 0.5s ease; }
+
+  /* Red flash overlay */
+  .red-flash {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 200;
+    background: rgba(255,0,0,0.0);
+    pointer-events: none;
+    transition: background 0.2s;
+  }
+  .red-flash.on { background: rgba(255,0,0,0.35); }
+
+  /* Final screens */
+  .hacked-screen, .april-screen {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 300;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+  }
+
+  .hacked-screen {
+    background: rgba(5,0,0,0.98);
+    color: var(--red);
+  }
+
+  .hacked-screen h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(24px, 7vw, 56px);
+    font-weight: 900;
+    text-shadow: 0 0 20px var(--red), 0 0 40px var(--red);
+    animation: hackPulse 0.5s infinite alternate;
+    letter-spacing: 4px;
+  }
+  @keyframes hackPulse {
+    from { text-shadow: 0 0 20px var(--red), 0 0 40px var(--red); }
+    to { text-shadow: 0 0 40px var(--red), 0 0 80px var(--red), 0 0 120px var(--red); }
+  }
+
+  .hacked-screen p {
+    margin-top: 16px;
+    font-size: clamp(12px, 3vw, 18px);
+    color: #ff6688;
+    letter-spacing: 2px;
+  }
+
+  .skull { font-size: clamp(40px, 12vw, 90px); margin-bottom: 16px; animation: skullBounce 0.4s infinite alternate; }
+  @keyframes skullBounce { to { transform: scale(1.08); } }
+
+  /* April screen */
+  .april-screen {
+    background: #000;
+  }
+
+  .april-screen h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(28px, 9vw, 72px);
+    font-weight: 900;
+    background: linear-gradient(135deg, #00ff41, #88ffaa, #00cc33);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: aprilGlow 1s ease infinite alternate;
+    letter-spacing: 3px;
+  }
+  @keyframes aprilGlow {
+    from { filter: drop-shadow(0 0 8px #00ff41); }
+    to { filter: drop-shadow(0 0 24px #00ff41) drop-shadow(0 0 48px #00ff41); }
+  }
+
+  .april-screen .fool-emoji { font-size: clamp(50px,15vw,110px); animation: spin 1s ease infinite; }
+  @keyframes spin { 0%,100%{transform:rotate(-10deg)} 50%{transform:rotate(10deg)} }
+
+  .april-screen p {
+    margin-top: 16px;
+    color: var(--neon-dim);
+    font-size: clamp(12px, 3vw, 18px);
+    letter-spacing: 2px;
+  }
+
+  .april-screen .share-btn {
+    margin-top: 24px;
+    padding: 12px 28px;
+    background: transparent;
+    border: 2px solid var(--neon);
+    color: var(--neon);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    border-radius: 3px;
+    box-shadow: 0 0 12px rgba(0,255,65,0.3);
+    transition: all 0.3s;
+    text-transform: uppercase;
+  }
+  .april-screen .share-btn:hover {
+    background: var(--neon);
+    color: #000;
+    box-shadow: 0 0 24px rgba(0,255,65,0.7);
+  }
+
+  /* Flicker */
+  @keyframes flicker {
+    0%,100%{opacity:1} 5%{opacity:0.85} 10%{opacity:1} 15%{opacity:0.9} 20%{opacity:1}
+    25%{opacity:0.8} 30%{opacity:1} 55%{opacity:0.95} 60%{opacity:1}
+  }
+  .terminal { animation: fadeInPanel 1s ease forwards 0.5s, flicker 8s infinite 2s; }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .device-info { grid-template-columns: 1fr 1fr; font-size: 9px; gap: 3px 8px; }
+    .log-output { font-size: 11px; max-height: 180px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<canvas id="matrix"></canvas>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div class="red-flash" id="redFlash"></div>
+
+<!-- Top status bar -->
+<div class="top-bar">
+  <span>● LIVE</span>
+  <span id="topTime">00:00:00</span>
+  <span>TOR NETWORK ACTIVE</span>
+</div>
+
+<!-- Main terminal -->
+<div class="container">
+  <div class="terminal" id="terminal">
+    <div class="terminal-titlebar">
+      <div class="dot red"></div>
+      <div class="dot yellow"></div>
+      <div class="dot green"></div>
+      <div class="terminal-title">H4CK3R-PRO v7.3 — REMOTE ACCESS</div>
+    </div>
+
+    <div class="device-info" id="deviceInfo">
+      <span class="label">IP TARGET:</span><span id="infoIP">---.---.---.---</span>
+      <span class="label">DEVICE:</span><span id="infoDevice">Scanning...</span>
+      <span class="label">LOCATION:</span><span id="infoLoc">Scanning...</span>
+      <span class="label">BATTERY:</span><span id="infoBatt">--%</span>
+    </div>
+
+    <div class="progress-area">
+      <div class="progress-label">
+        <span id="progressLabel">INITIALIZING...</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+    </div>
+
+    <div class="log-output" id="logOutput">
+      <span class="cursor-blink"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Final: Hacked screen -->
+<div class="hacked-screen" id="hackedScreen">
+  <div class="skull">💀</div>
+  <h1>SYSTEM FULLY HACKED</h1>
+  <p>ALL DATA UPLOADED SUCCESSFULLY</p>
+  <p style="margin-top:8px;font-size:12px;opacity:0.6;">Gallery · WhatsApp · Contacts · Banking Apps</p>
+</div>
+
+<!-- Final: April Fool screen -->
+<div class="april-screen" id="aprilScreen">
+  <div class="fool-emoji">😂</div>
+  <h1>APRIL FOOL!</h1>
+  <p>Relax! Nothing actually happened 😄</p>
+  <p style="margin-top:8px;opacity:0.5;font-size:11px;">Your phone is 100% safe. This was just a prank!</p>
+  <button class="share-btn" onclick="restart()">↻ PRANK AGAIN</button>
+</div>
+
+<script>
+// ─── Matrix Rain ───────────────────────────────────────────
+const canvas = document.getElementById('matrix');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ01ABCDEF<>{}[]|#$%';
+const fontSize = 13;
+let cols = Math.floor(canvas.width / fontSize);
+let drops = Array(cols).fill(1);
+
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(0,0,0,0.05)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#00ff41';
+  ctx.font = fontSize + 'px Share Tech Mono';
+  cols = Math.floor(canvas.width / fontSize);
+  if (drops.length !== cols) drops = Array(cols).fill(1);
+  for (let i = 0; i < drops.length; i++) {
+    const text = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillStyle = Math.random() > 0.95 ? '#aaffcc' : '#00ff41';
+    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+setInterval(drawMatrix, 45);
+
+// ─── Cursor ────────────────────────────────────────────────
+const cursorEl = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cursorEl.style.left = e.clientX + 'px';
+  cursorEl.style.top = e.clientY + 'px';
+});
+
+// ─── Clock ─────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('topTime').textContent =
+    now.toTimeString().slice(0,8);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Random Generators ─────────────────────────────────────
+function randIP() {
+  return [
+    Math.floor(Math.random()*255),
+    Math.floor(Math.random()*255),
+    Math.floor(Math.random()*255),
+    Math.floor(Math.random()*255)
+  ].join('.');
+}
+
+const devices = [
+  'Samsung Galaxy S24', 'iPhone 15 Pro', 'OnePlus 12R',
+  'Redmi Note 13 Pro', 'Pixel 8 Pro', 'Realme GT Neo 5',
+  'Vivo V29', 'Oppo Reno 11', 'iPhone 14', 'Motorola Edge 50'
+];
+
+const locations = [
+  'New Delhi, India', 'Mumbai, India', 'Bengaluru, India',
+  'Patna, India', 'Hyderabad, India', 'Chennai, India', 'Kolkata, India'
+];
+
+// ─── Typing Sound (Web Audio) ───────────────────────────────
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+
+function playTyping() {
+  try {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(800 + Math.random() * 400, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.04);
+  } catch(e){}
+}
+
+function playBeep(freq=300, dur=0.2, vol=0.15) {
+  try {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
+
+// ─── Log Line ───────────────────────────────────────────────
+function addLog(text, type='', prefix='[SYS]') {
+  const log = document.getElementById('logOutput');
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-prefix">${prefix}</span><span class="log-text ${type}">${text}</span>`;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+  playTyping();
+}
+
+// ─── Warning Popup ──────────────────────────────────────────
+const warnings = [
+  '⚠ Unauthorized Access Detected',
+  '⚠ Firewall Breach — Zone Alpha',
+  '⚠ Intrusion Alert: Root Escalation',
+  '⚠ Encryption Override In Progress',
+  '⚠ Data Exfiltration Active',
+];
+
+function showWarning() {
+  const popup = document.createElement('div');
+  popup.className = 'warning-popup';
+  popup.textContent = warnings[Math.floor(Math.random() * warnings.length)];
+  popup.style.top = (10 + Math.random() * 40) + '%';
+  popup.style.left = (5 + Math.random() * 50) + '%';
+  popup.style.maxWidth = '90vw';
+  document.body.appendChild(popup);
+  playBeep(200, 0.3, 0.12);
+  setTimeout(() => popup.remove(), 2900);
+}
+
+// ─── Shake ──────────────────────────────────────────────────
+function shakeScreen() {
+  document.body.classList.add('shake');
+  setTimeout(() => document.body.classList.remove('shake'), 500);
+}
+
+// ─── Glitch Terminal ────────────────────────────────────────
+function glitchTerminal() {
+  const t = document.getElementById('terminal');
+  t.classList.add('glitch');
+  setTimeout(() => t.classList.remove('glitch'), 400);
+}
+
+// ─── Progress ───────────────────────────────────────────────
+let currentPct = 0;
+function setProgress(pct, label) {
+  currentPct = pct;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressLabel').textContent = label;
+}
+
+// ─── Main Sequence ──────────────────────────────────────────
+const steps = [
+  { delay: 600,  pct: 5,  label: 'CONNECTING...',       log: 'Initializing secure connection via TOR...', type: '' },
+  { delay: 1200, pct: 12, label: 'SCANNING...',          log: 'Scanning nearby devices...', type: '' },
+  { delay: 800,  pct: 20, label: 'TARGET FOUND',         log: 'Target device found. Establishing link...', type: 'warn' },
+  { delay: 900,  pct: 28, label: 'BYPASSING FIREWALL',   log: 'Bypassing firewall — trying exploit CVE-2024-9913...', type: '' },
+  { delay: 1100, pct: 36, label: 'ESCALATING...',        log: 'Privilege escalation complete. Root access granted.', type: 'success' },
+  { delay: 700,  pct: 44, label: 'INJECTING PAYLOAD',    log: 'Injecting payload into system process...', type: '' },
+  { delay: 1000, pct: 52, label: 'INJECTING EXPLOIT',    log: 'Remote exploit injection successful. PID hijacked.', type: 'warn', glitch: true },
+  { delay: 800,  pct: 60, label: 'ACCESSING FILES',      log: 'Accessing internal storage — /sdcard/DCIM...', type: '' },
+  { delay: 900,  pct: 66, label: 'EXTRACTING GALLERY',   log: 'Extracting gallery: 2,847 photos, 312 videos.', type: 'err' },
+  { delay: 700,  pct: 72, label: 'READING MESSAGES',     log: 'Extracting WhatsApp chats — 63,491 messages...', type: 'err', warn: true },
+  { delay: 900,  pct: 78, label: 'READING CONTACTS',     log: 'Dumping contacts: 847 entries.', type: 'err' },
+  { delay: 800,  pct: 84, label: 'ACCESSING BANKING',    log: 'Scanning banking apps... UPI credentials located.', type: 'err', glitch: true, shake: true },
+  { delay: 700,  pct: 90, label: 'UPLOADING DATA',       log: 'Uploading encrypted data to dark server...', type: 'warn' },
+  { delay: 1000, pct: 96, label: 'FINALIZING...',        log: 'Compressing and encrypting 14.7 GB payload...', type: '' },
+  { delay: 800,  pct: 100,label: 'COMPLETE',             log: 'UPLOAD COMPLETE. All data exfiltrated successfully.', type: 'success', warn: true },
+];
+
+async function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms + Math.random() * 300));
+}
+
+async function runSequence() {
+  // Fill device info
+  await sleep(700);
+  document.getElementById('infoIP').textContent = randIP();
+  await sleep(400);
+  document.getElementById('infoDevice').textContent = devices[Math.floor(Math.random()*devices.length)];
+  await sleep(300);
+  document.getElementById('infoLoc').textContent = locations[Math.floor(Math.random()*locations.length)];
+  await sleep(200);
+  document.getElementById('infoBatt').textContent = (20 + Math.floor(Math.random()*70)) + '%';
+
+  // Run steps
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    await sleep(s.delay);
+    setProgress(s.pct, s.label);
+    addLog(s.log, s.type, i % 3 === 0 ? '[SYS]' : i % 3 === 1 ? '[NET]' : '[EXP]');
+    if (s.glitch) { await sleep(200); glitchTerminal(); }
+    if (s.shake)  { await sleep(100); shakeScreen(); }
+    if (s.warn)   { await sleep(300); showWarning(); }
+  }
+
+  // Final red flash sequence
+  await sleep(600);
+  showWarning();
+  await sleep(400);
+  glitchTerminal();
+  shakeScreen();
+
+  await sleep(600);
+  // Red flash
+  const flash = document.getElementById('redFlash');
+  flash.classList.add('on');
+  playBeep(80, 0.8, 0.2);
+  shakeScreen();
+
+  await sleep(300);
+  flash.classList.remove('on');
+  await sleep(200);
+  flash.classList.add('on');
+  await sleep(300);
+  flash.classList.remove('on');
+
+  // Show hacked screen
+  await sleep(300);
+  document.getElementById('hackedScreen').style.display = 'flex';
+  playBeep(60, 1.5, 0.25);
+  shakeScreen();
+
+  // After 15s → April Fool!
+  await sleep(10000);
+  document.getElementById('hackedScreen').style.display = 'none';
+  document.getElementById('aprilScreen').style.display = 'flex';
+  playBeep(880, 0.15, 0.1);
+  setTimeout(() => playBeep(1100, 0.15, 0.1), 160);
+  setTimeout(() => playBeep(1320, 0.3, 0.1), 320);
+}
+
+// ─── Random warning popups during sequence ──────────────────
+let warnTimer;
+function scheduleRandomWarning() {
+  const delay = 5000 + Math.random() * 8000;
+  warnTimer = setTimeout(() => {
+    showWarning();
+    scheduleRandomWarning();
+  }, delay);
+}
+
+// ─── Restart ────────────────────────────────────────────────
+function restart() {
+  location.reload();
+}
+
+// ─── Start ──────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  // Init audio on first touch (mobile)
+  document.body.addEventListener('touchstart', () => {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }, { once: true });
+
+  scheduleRandomWarning();
+  runSequence();
+});
+</script>
+</body>
+</html>
