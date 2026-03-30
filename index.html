@@ -28,7 +28,7 @@
     cursor: none;
   }
 
-  /* Custom cursor */
+
   .cursor {
     position: fixed;
     width: 12px; height: 12px;
@@ -41,7 +41,7 @@
     transition: transform 0.1s;
   }
 
-  /* Matrix Canvas */
+ 
   #matrix {
     position: fixed;
     top: 0; left: 0;
@@ -50,7 +50,6 @@
     opacity: 0.18;
   }
 
-  /* Scanlines overlay */
   .scanlines {
     position: fixed;
     top: 0; left: 0;
@@ -66,7 +65,7 @@
     pointer-events: none;
   }
 
-  /* Vignette */
+
   .vignette {
     position: fixed;
     top: 0; left: 0;
@@ -76,7 +75,7 @@
     pointer-events: none;
   }
 
-  /* Main container */
+ 
   .container {
     position: relative;
     z-index: 10;
@@ -89,7 +88,6 @@
     padding: 16px;
   }
 
-  /* Header bar */
   .top-bar {
     position: fixed;
     top: 0; left: 0; right: 0;
@@ -107,7 +105,7 @@
   .top-bar span { animation: blink 1.5s infinite; }
   @keyframes blink { 50% { opacity: 0.3; } }
 
-  /* Terminal panel */
+  
   .terminal {
     width: 100%;
     max-width: 700px;
@@ -154,7 +152,7 @@
     text-transform: uppercase;
   }
 
-  /* Device Info */
+  
   .device-info {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -167,7 +165,7 @@
 
   .device-info .label { color: var(--neon-dim); }
 
-  /* Progress area */
+
   .progress-area {
     padding: 10px 16px;
     border-bottom: 1px solid var(--border);
@@ -199,7 +197,7 @@
     transition: width 0.4s ease;
   }
 
-  /* Log output */
+
   .log-output {
     padding: 12px 16px;
     flex: 1;
@@ -233,7 +231,7 @@
   .log-text.err { color: var(--red); }
   .log-text.success { color: #88ffaa; }
 
-  /* Blinking cursor */
+ 
   .cursor-blink {
     display: inline-block;
     width: 8px; height: 14px;
@@ -244,7 +242,6 @@
   }
   @keyframes blinkCursor { 50% { opacity: 0; } }
 
-  /* Warning popup */
   .warning-popup {
     position: fixed;
     z-index: 100;
@@ -261,7 +258,7 @@
   @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @keyframes popOut { to { opacity: 0; transform: scale(0.95); } }
 
-  /* Glitch effect */
+ 
   .glitch {
     animation: glitchAnim 0.15s ease 2;
   }
@@ -274,7 +271,7 @@
     100% { transform: translate(0,0); filter: none; }
   }
 
-  /* Screen shake */
+
   @keyframes shake {
     0%,100% { transform: translate(0,0); }
     10% { transform: translate(-4px,2px); }
@@ -290,7 +287,6 @@
 
   body.shake { animation: shake 0.5s ease; }
 
-  /* Red flash overlay */
   .red-flash {
     position: fixed;
     top: 0; left: 0; width: 100%; height: 100%;
@@ -301,7 +297,7 @@
   }
   .red-flash.on { background: rgba(255,0,0,0.35); }
 
-  /* Final screens */
+ 
   .hacked-screen, .april-screen {
     position: fixed;
     top: 0; left: 0; width: 100%; height: 100%;
@@ -342,7 +338,7 @@
   .skull { font-size: clamp(40px, 12vw, 90px); margin-bottom: 16px; animation: skullBounce 0.4s infinite alternate; }
   @keyframes skullBounce { to { transform: scale(1.08); } }
 
-  /* April screen */
+  
   .april-screen {
     background: #000;
   }
@@ -393,14 +389,14 @@
     box-shadow: 0 0 24px rgba(0,255,65,0.7);
   }
 
-  /* Flicker */
+
   @keyframes flicker {
     0%,100%{opacity:1} 5%{opacity:0.85} 10%{opacity:1} 15%{opacity:0.9} 20%{opacity:1}
     25%{opacity:0.8} 30%{opacity:1} 55%{opacity:0.95} 60%{opacity:1}
   }
   .terminal { animation: fadeInPanel 1s ease forwards 0.5s, flicker 8s infinite 2s; }
 
-  /* Responsive */
+
   @media (max-width: 480px) {
     .device-info { grid-template-columns: 1fr 1fr; font-size: 9px; gap: 3px 8px; }
     .log-output { font-size: 11px; max-height: 180px; }
@@ -415,14 +411,14 @@
 <div class="vignette"></div>
 <div class="red-flash" id="redFlash"></div>
 
-<!-- Top status bar -->
+
 <div class="top-bar">
   <span>● LIVE</span>
   <span id="topTime">00:00:00</span>
   <span>TOR NETWORK ACTIVE</span>
 </div>
 
-<!-- Main terminal -->
+
 <div class="container">
   <div class="terminal" id="terminal">
     <div class="terminal-titlebar">
@@ -455,7 +451,7 @@
   </div>
 </div>
 
-<!-- Final: Hacked screen -->
+
 <div class="hacked-screen" id="hackedScreen">
   <div class="skull">💀</div>
   <h1>SYSTEM FULLY HACKED</h1>
@@ -463,7 +459,7 @@
   <p style="margin-top:8px;font-size:12px;opacity:0.6;">Gallery · WhatsApp · Contacts · Banking Apps</p>
 </div>
 
-<!-- Final: April Fool screen -->
+
 <div class="april-screen" id="aprilScreen">
   <div class="fool-emoji">😂</div>
   <h1>APRIL FOOL!</h1>
@@ -473,7 +469,7 @@
 </div>
 
 <script>
-// ─── Matrix Rain ───────────────────────────────────────────
+
 const canvas = document.getElementById('matrix');
 const ctx = canvas.getContext('2d');
 
@@ -506,14 +502,13 @@ function drawMatrix() {
 }
 setInterval(drawMatrix, 45);
 
-// ─── Cursor ────────────────────────────────────────────────
+
 const cursorEl = document.getElementById('cursor');
 document.addEventListener('mousemove', e => {
   cursorEl.style.left = e.clientX + 'px';
   cursorEl.style.top = e.clientY + 'px';
 });
 
-// ─── Clock ─────────────────────────────────────────────────
 function updateClock() {
   const now = new Date();
   document.getElementById('topTime').textContent =
@@ -522,7 +517,6 @@ function updateClock() {
 setInterval(updateClock, 1000);
 updateClock();
 
-// ─── Random Generators ─────────────────────────────────────
 function randIP() {
   return [
     Math.floor(Math.random()*255),
@@ -543,7 +537,7 @@ const locations = [
   'Patna, India', 'Hyderabad, India', 'Chennai, India', 'Kolkata, India'
 ];
 
-// ─── Typing Sound (Web Audio) ───────────────────────────────
+
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx;
 
@@ -574,7 +568,7 @@ function playBeep(freq=300, dur=0.2, vol=0.15) {
   } catch(e){}
 }
 
-// ─── Log Line ───────────────────────────────────────────────
+
 function addLog(text, type='', prefix='[SYS]') {
   const log = document.getElementById('logOutput');
   const line = document.createElement('div');
@@ -585,7 +579,7 @@ function addLog(text, type='', prefix='[SYS]') {
   playTyping();
 }
 
-// ─── Warning Popup ──────────────────────────────────────────
+
 const warnings = [
   '⚠ Unauthorized Access Detected',
   '⚠ Firewall Breach — Zone Alpha',
@@ -606,20 +600,20 @@ function showWarning() {
   setTimeout(() => popup.remove(), 2900);
 }
 
-// ─── Shake ──────────────────────────────────────────────────
+
 function shakeScreen() {
   document.body.classList.add('shake');
   setTimeout(() => document.body.classList.remove('shake'), 500);
 }
 
-// ─── Glitch Terminal ────────────────────────────────────────
+
 function glitchTerminal() {
   const t = document.getElementById('terminal');
   t.classList.add('glitch');
   setTimeout(() => t.classList.remove('glitch'), 400);
 }
 
-// ─── Progress ───────────────────────────────────────────────
+
 let currentPct = 0;
 function setProgress(pct, label) {
   currentPct = pct;
@@ -628,7 +622,7 @@ function setProgress(pct, label) {
   document.getElementById('progressLabel').textContent = label;
 }
 
-// ─── Main Sequence ──────────────────────────────────────────
+
 const steps = [
   { delay: 600,  pct: 5,  label: 'CONNECTING...',       log: 'Initializing secure connection via TOR...', type: '' },
   { delay: 1200, pct: 12, label: 'SCANNING...',          log: 'Scanning nearby devices...', type: '' },
@@ -652,7 +646,7 @@ async function sleep(ms) {
 }
 
 async function runSequence() {
-  // Fill device info
+
   await sleep(700);
   document.getElementById('infoIP').textContent = randIP();
   await sleep(400);
@@ -662,7 +656,7 @@ async function runSequence() {
   await sleep(200);
   document.getElementById('infoBatt').textContent = (20 + Math.floor(Math.random()*70)) + '%';
 
-  // Run steps
+  
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i];
     await sleep(s.delay);
@@ -694,13 +688,13 @@ async function runSequence() {
   await sleep(300);
   flash.classList.remove('on');
 
-  // Show hacked screen
+ 
   await sleep(300);
   document.getElementById('hackedScreen').style.display = 'flex';
   playBeep(60, 1.5, 0.25);
   shakeScreen();
 
-  // After 15s → April Fool!
+
   await sleep(10000);
   document.getElementById('hackedScreen').style.display = 'none';
   document.getElementById('aprilScreen').style.display = 'flex';
@@ -709,7 +703,7 @@ async function runSequence() {
   setTimeout(() => playBeep(1320, 0.3, 0.1), 320);
 }
 
-// ─── Random warning popups during sequence ──────────────────
+
 let warnTimer;
 function scheduleRandomWarning() {
   const delay = 5000 + Math.random() * 8000;
@@ -719,12 +713,12 @@ function scheduleRandomWarning() {
   }, delay);
 }
 
-// ─── Restart ────────────────────────────────────────────────
+
 function restart() {
   location.reload();
 }
 
-// ─── Start ──────────────────────────────────────────────────
+
 window.addEventListener('load', () => {
   // Init audio on first touch (mobile)
   document.body.addEventListener('touchstart', () => {
