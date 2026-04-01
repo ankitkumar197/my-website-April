@@ -667,7 +667,7 @@ async function runSequence() {
     if (s.warn)   { await sleep(300); showWarning(); }
   }
 
-  // Final red flash sequence
+
   await sleep(600);
   showWarning();
   await sleep(400);
@@ -720,7 +720,7 @@ function restart() {
 
 
 window.addEventListener('load', () => {
-  // Init audio on first touch (mobile)
+ 
   document.body.addEventListener('touchstart', () => {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   }, { once: true });
